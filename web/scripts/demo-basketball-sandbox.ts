@@ -248,7 +248,7 @@ async function main() {
         });
       }
 
-      sides.push({ id: seasonClub.id, name: club.name, shortName: team.shortName });
+      sides.push({ id: seasonClub.id, name: team.name, shortName: team.shortName });
     }
 
     // Recreate the sandbox fixture cleanly each run: delete the previous one (its Game cascades) and create a fresh scheduled
