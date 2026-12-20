@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { bachsConfig, verifyBachsSignature } from "@/lib/bachs";
+import { bachsConfig, collectionWebhookSecret, verifyBachsSignature } from "@/lib/bachs";
 import { fulfilPaidOrder, fulfilPaidReservation, issueVendorTransfers } from "@/lib/payment-fulfilment";
 import { withOrganizationContext } from "@/lib/tenant-context";
 import { prisma } from "@/lib/prisma";
@@ -13,14 +13,15 @@ export const runtime = "nodejs";
 // delivers at-least-once.
 export async function POST(request: Request) {
   const config = bachsConfig();
-  if (!config || !config.webhookSecret) {
+  const secret = collectionWebhookSecret();
+  if (!config || !secret) {
     return NextResponse.json({ error: "Webhook not configured" }, { status: 503 });
   }
 
   const rawBody = await request.text();
   const valid = verifyBachsSignature({
     rawBody,
-    secret: config.webhookSecret,
+    secret,
     timestampHeader: request.headers.get("x-bachs-timestamp"),
     signatureHeader: request.headers.get("x-bachs-signature"),
     signatureV2Header: request.headers.get("x-bachs-signature-v2"),

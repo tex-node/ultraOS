@@ -23,6 +23,30 @@ export function bachsConfig(): BachsConfig | null {
   };
 }
 
+// Each registered webhook endpoint in the Bachs dashboard has its OWN signing secret. The app registers one endpoint for
+// collection events (orders/tickets -> /api/bachs/webhook) and one for checkout/billing events (/api/webhooks/bachs);
+// verifying both with a single secret makes one of them fail 400. The per-endpoint variables come first, then the
+// legacy single secret as a fallback so older environments keep working.
+export function collectionWebhookSecret(): string {
+  return (
+    process.env.BACHS_COLLECTION_WEBHOOK_SECRET ??
+    process.env.COLLECTION_WEBHOOK ??
+    process.env.BACHS_WEBHOOK_SECRET ??
+    process.env.BACH_WEBHOOK ??
+    ""
+  );
+}
+
+export function checkoutWebhookSecret(): string {
+  return (
+    process.env.BACHS_CHECKOUT_WEBHOOK_SECRET ??
+    process.env.CHECKOUT_COMPLETE ??
+    process.env.BACHS_WEBHOOK_SECRET ??
+    process.env.BACH_WEBHOOK ??
+    ""
+  );
+}
+
 // kobo -> "1234.56" (NGN has 2 decimal places, matching our 100-kobo = 1 naira pricing).
 export function koboToAmountString(kobo: number): string {
   return (kobo / 100).toFixed(2);

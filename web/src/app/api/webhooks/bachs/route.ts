@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { bachsConfig } from "@/lib/bachs";
+import { bachsConfig, checkoutWebhookSecret } from "@/lib/bachs";
 import { applyBachsBillingEvent, type BachsBillingEvent } from "@/lib/bachs-billing";
 import { verifyBachsWebhook } from "@/lib/bachs-webhook";
 import { prisma } from "@/lib/prisma";
@@ -21,7 +21,8 @@ export const runtime = "nodejs";
 //   * unhandled event types are acknowledged with 200 so the provider stops retrying.
 export async function POST(request: Request) {
   const config = bachsConfig();
-  if (!config || !config.webhookSecret) {
+  const secret = checkoutWebhookSecret();
+  if (!config || !secret) {
     return NextResponse.json(
       { error: "Bachs webhooks are not configured (BACHS_WEBHOOK_SECRET is unset)." },
       { status: 503 },
@@ -31,7 +32,7 @@ export async function POST(request: Request) {
   const rawBody = await request.text();
   let event: BachsBillingEvent;
   try {
-    event = verifyBachsWebhook(rawBody, request.headers, config.webhookSecret) as BachsBillingEvent;
+    event = verifyBachsWebhook(rawBody, request.headers, secret) as BachsBillingEvent;
   } catch (error) {
     return NextResponse.json(
       { error: `Signature verification failed: ${error instanceof Error ? error.message : "unknown"}` },
