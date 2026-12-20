@@ -25,11 +25,29 @@ function withEnv<T>(overrides: Record<string, string | undefined>, run: () => T)
 }
 
 test("refuses to start when staging uses a live key", () => {
-  const verdict = withEnv({ APP_ENV: "staging", BACHS_KEY: "sk_live_abc", BACH_IO: undefined, NODE_ENV: "production" }, () =>
+  const verdict = withEnv({ APP_ENV: "staging", BACHS_KEY: "sk_live_abc", BACH_IO: undefined, BACHS_ALLOW_LIVE_NONPROD: undefined, NODE_ENV: "production" }, () =>
     assessBillingSafety(),
   );
   assert.equal(verdict.ok, false);
   if (!verdict.ok) assert.match(verdict.reason, /REFUSING TO START/);
+});
+
+test("staging can deliberately opt in to the live gateway with BACHS_ALLOW_LIVE_NONPROD=1", () => {
+  const verdict = withEnv(
+    { APP_ENV: "staging", BACHS_KEY: "sk_live_abc", BACH_IO: undefined, BACHS_ALLOW_LIVE_NONPROD: "1", NODE_ENV: "production" },
+    () => assessBillingSafety(),
+  );
+  assert.equal(verdict.ok, true);
+});
+
+test("the opt-in is exact: 'true' or an empty value still refuses", () => {
+  for (const value of ["true", "", "0"]) {
+    const verdict = withEnv(
+      { APP_ENV: "staging", BACHS_KEY: "sk_live_abc", BACH_IO: undefined, BACHS_ALLOW_LIVE_NONPROD: value, NODE_ENV: "production" },
+      () => assessBillingSafety(),
+    );
+    assert.equal(verdict.ok, false);
+  }
 });
 
 test("refuses the same way when the key is only in the legacy BACH_IO variable", () => {

@@ -11,7 +11,7 @@ export class LiveKeyInNonProductionError extends Error {
     super(
       `REFUSING TO START: APP_ENV=${scope} is using a LIVE Bachs key (sk_live_...). A checkout on this deployment would ` +
         "charge a real customer. Set BACHS_SANDBOX_KEY (or BACHS_KEY) to a sandbox key, or set BACHS_MOCK=1 to use the " +
-        "mock provider.",
+        "mock provider. To run a non-production deployment on the live gateway on purpose, set BACHS_ALLOW_LIVE_NONPROD=1.",
     );
     this.name = "LiveKeyInNonProductionError";
   }
@@ -27,6 +27,9 @@ export function assessBillingSafety(env: Record<string, string | undefined> = pr
   // BACHS_MOCK=1 means every checkout goes to the mock provider, so a live key sitting in the file cannot charge anyone.
   // Without this exemption a test environment that keeps the variable for the ticketing integration could not start.
   if (env.BACHS_MOCK === "1") return { ok: true };
+  // Staging pointed at the SAME live gateway on purpose (operator decision, 2026-12-20): the guard still refuses by default,
+  // and this exact switch has to be set in the env file - a live key copied into staging by accident still stops the server.
+  if (env.BACHS_ALLOW_LIVE_NONPROD === "1") return { ok: true };
   if (key.startsWith("sk_live_")) return { ok: false, reason: new LiveKeyInNonProductionError(scope).message };
   return { ok: true };
 }
